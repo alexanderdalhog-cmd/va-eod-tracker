@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VA EOD Tracker — System Diagram</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #f0f4f8;
+    padding: 40px 24px 60px;
+    color: #1a202c;
+  }
+
+  .page {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+    border-radius: 20px;
+    padding: 36px 40px;
+    margin-bottom: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .header-left h1 {
+    font-size: 26px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -0.5px;
+  }
+  .header-left p {
+    font-size: 13px;
+    color: #94a3b8;
+    margin-top: 6px;
+    font-weight: 400;
+  }
+  .header-badge {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 12px 20px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .header-badge .num { font-size: 32px; font-weight: 800; color: #e2e8f0; }
+  .header-badge .label { font-size: 11px; color: #94a3b8; margin-top: 2px; letter-spacing: 0.5px; text-transform: uppercase; }
+
+  /* Section title */
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #64748b;
+    margin-bottom: 14px;
+  }
+
+  /* Daily Flow */
+  .flow-container {
+    background: #fff;
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.04);
+  }
+
+  .flow-steps {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    position: relative;
+  }
+
+  .flow-step {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+  }
+
+  .flow-step:not(:last-child)::after {
+    content: '→';
+    position: absolute;
+    right: -14px;
+    top: 28px;
+    font-size: 22px;
+    color: #cbd5e1;
+    font-weight: 300;
+    z-index: 2;
+  }
+
+  .step-time {
+    font-size: 11px;
+    font-weight: 700;
+    color: #f97316;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-radius: 20px;
+    padding: 3px 10px;
+  }
+
+  .step-icon-wrap {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+  }
+
+  .step-body {
+    text-align: center;
+    padding: 0 8px;
+  }
+  .step-body strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 4px;
+  }
+  .step-body span {
+    font-size: 11.5px;
+    color: #64748b;
+    line-height: 1.5;
+  }
+
+  .s1 .step-icon-wrap { background: #eff6ff; }
+  .s2 .step-icon-wrap { background: #fef3c7; }
+  .s3 .step-icon-wrap { background: #f0fdf4; }
+  .s4 .step-icon-wrap { background: #fef2f2; }
+  .s5 .step-icon-wrap { background: #f5f3ff; }
+
+  /* Two column layout */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.04);
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Logic card */
+  .logic-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .logic-row:last-child { border-bottom: none; }
+  .logic-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 20px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    letter-spacing: 0.3px;
+  }
+  .badge-green { background: #dcfce7; color: #16a34a; }
+  .badge-red { background: #fee2e2; color: #dc2626; }
+  .logic-text strong { display: block; font-size: 12.5px; font-weight: 600; color: #1e293b; margin-bottom: 2px; }
+  .logic-text span { font-size: 11.5px; color: #64748b; line-height: 1.4; }
+
+  /* Asana card */
+  .asana-section-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .asana-section-row:last-child { border-bottom: none; }
+  .asana-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot-yellow { background: #f59e0b; }
+  .dot-green  { background: #22c55e; }
+  .dot-red    { background: #ef4444; }
+  .dot-blue   { background: #3b82f6; }
+  .dot-gray   { background: #94a3b8; }
+  .dot-purple { background: #a855f7; }
+
+  .asana-section-row .name { font-size: 12.5px; font-weight: 600; color: #1e293b; }
+  .asana-section-row .desc { font-size: 11px; color: #64748b; margin-top: 1px; }
+
+  /* Email templates */
+  .email-card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.04);
+  }
+
+  .email-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .email-tab {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: default;
+  }
+  .tab-orange { background: #fff7ed; color: #ea580c; border: 1.5px solid #fed7aa; }
+  .tab-red    { background: #fef2f2; color: #dc2626; border: 1.5px solid #fecaca; }
+  .tab-blue   { background: #eff6ff; color: #2563eb; border: 1.5px solid #bfdbfe; }
+
+  .email-preview {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+  }
+
+  .email-mock {
+    border: 1.5px solid #e2e8f0;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .email-mock-header {
+    padding: 10px 14px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .em-orange { background: #fff7ed; color: #ea580c; border-bottom: 1.5px solid #fed7aa; }
+  .em-red    { background: #fef2f2; color: #dc2626; border-bottom: 1.5px solid #fecaca; }
+  .em-blue   { background: #eff6ff; color: #2563eb; border-bottom: 1.5px solid #bfdbfe; }
+
+  .email-mock-body {
+    padding: 14px;
+    font-size: 11px;
+    color: #475569;
+    line-height: 1.7;
+  }
+  .email-mock-body .subj {
+    font-weight: 700;
+    color: #1e293b;
+    font-size: 11.5px;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  /* Summary card */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .summary-stat {
+    background: #fff;
+    border-radius: 16px;
+    padding: 22px 18px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.04);
+  }
+  .stat-icon { font-size: 28px; margin-bottom: 8px; }
+  .stat-value { font-size: 28px; font-weight: 800; color: #1e293b; }
+  .stat-label { font-size: 11px; color: #64748b; margin-top: 4px; font-weight: 500; }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    font-size: 11.5px;
+    color: #94a3b8;
+    padding-top: 8px;
+    border-top: 1px solid #e2e8f0;
+    margin-top: 8px;
+  }
+  .footer strong { color: #64748b; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <h1>📋 VA EOD Tracker — System Overview</h1>
+      <p>Automated End-of-Day Reporting System &nbsp;·&nbsp; Workspaceco Outsourcing &nbsp;·&nbsp; Alexander Dalhog, Development &amp; Experience Manager</p>
+    </div>
+    <div style="display:flex;gap:12px;">
+      <div class="header-badge">
+        <div class="num">50</div>
+        <div class="label">Active VAs</div>
+      </div>
+      <div class="header-badge">
+        <div class="num">100%</div>
+        <div class="label">Automated</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS ROW -->
+  <div class="summary-grid">
+    <div class="summary-stat">
+      <div class="stat-icon">⏰</div>
+      <div class="stat-value">4:30 PM</div>
+      <div class="stat-label">Daily Reminder Sent</div>
+    </div>
+    <div class="summary-stat">
+      <div class="stat-icon">📩</div>
+      <div class="stat-value">5:00 PM</div>
+      <div class="stat-label">EOD Submission Deadline</div>
+    </div>
+    <div class="summary-stat">
+      <div class="stat-icon">🔍</div>
+      <div class="stat-value">5:30 PM</div>
+      <div class="stat-label">Gmail Auto-Scan Runs</div>
+    </div>
+    <div class="summary-stat">
+      <div class="stat-icon">📊</div>
+      <div class="stat-value">Daily</div>
+      <div class="stat-label">Compliance Report to Alex</div>
+    </div>
+  </div>
+
+  <!-- DAILY FLOW -->
+  <div class="flow-container">
+    <div class="section-title">Daily Automation Flow — Monday to Friday (PHT)</div>
+    <div class="flow-steps">
+
+      <div class="flow-step s1">
+        <div class="step-time">4:30 PM</div>
+        <div class="step-icon-wrap">📧</div>
+        <div class="step-body">
+          <strong>Reminder Blast</strong>
+          <span>System emails all 50 VAs reminding them to submit EOD by 5 PM</span>
+        </div>
+      </div>
+
+      <div class="flow-step s2">
+        <div class="step-time">5:00 PM</div>
+        <div class="step-icon-wrap">📝</div>
+        <div class="step-body">
+          <strong>VA Submits EOD</strong>
+          <span>Each VA sends their EOD email, CC'ing Alexander at his work email</span>
+        </div>
+      </div>
+
+      <div class="flow-step s3">
+        <div class="step-time">5:30 PM</div>
+        <div class="step-icon-wrap">🔍</div>
+        <div class="step-body">
+          <strong>Gmail Auto-Scan</strong>
+          <span>System scans Alexander's inbox for emails from each of the 50 VAs</span>
+        </div>
+      </div>
+
+      <div class="flow-step s4">
+        <div class="step-time">5:30 PM</div>
+        <div class="step-icon-wrap">🔄</div>
+        <div class="step-body">
+          <strong>Asana Updated</strong>
+          <span>Each VA task is auto-updated: ✅ Submitted or 🔴 Missing</span>
+        </div>
+      </div>
+
+      <div class="flow-step s5">
+        <div class="step-time">5:30 PM</div>
+        <div class="step-icon-wrap">📊</div>
+        <div class="step-body">
+          <strong>Summary to Alex</strong>
+          <span>Daily compliance email sent to Alexander with full submitted/missing list</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TWO COLUMNS -->
+  <div class="two-col">
+
+    <!-- Asana Dashboard Sections -->
+    <div class="card">
+      <div class="card-title">🗂️ Asana Dashboard — "📋 VA EOD Tracker"</div>
+
+      <div class="asana-section-row">
+        <div class="asana-dot dot-yellow"></div>
+        <div>
+          <div class="name">🟡 Pending — Awaiting EOD</div>
+          <div class="desc">Starting state for all VAs each day</div>
+        </div>
+      </div>
+      <div class="asana-section-row">
+        <div class="asana-dot dot-green"></div>
+        <div>
+          <div class="name">✅ Submitted Today</div>
+          <div class="desc">Auto-populated after Gmail scan confirms receipt</div>
+        </div>
+      </div>
+      <div class="asana-section-row">
+        <div class="asana-dot dot-red"></div>
+        <div>
+          <div class="name">🔴 Missing EOD — Escalated</div>
+          <div class="desc">No email found + follow-up automatically sent to VA</div>
+        </div>
+      </div>
+      <div class="asana-section-row">
+        <div class="asana-dot dot-blue"></div>
+        <div>
+          <div class="name">📊 Weekly Compliance Reviews</div>
+          <div class="desc">Pre-scheduled Friday review tasks for Alexander</div>
+        </div>
+      </div>
+      <div class="asana-section-row">
+        <div class="asana-dot dot-gray"></div>
+        <div>
+          <div class="name">⚙️ System & Maintenance</div>
+          <div class="desc">VA onboarding/offboarding task templates</div>
+        </div>
+      </div>
+      <div class="asana-section-row">
+        <div class="asana-dot dot-purple"></div>
+        <div>
+          <div class="name">📌 VA Master Reference</div>
+          <div class="desc">Full list of all 50 VAs &amp; their emails</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submission Logic -->
+    <div class="card">
+      <div class="card-title">🔀 EOD Detection Logic</div>
+
+      <div class="logic-row">
+        <div class="logic-badge badge-green">SUBMITTED</div>
+        <div class="logic-text">
+          <strong>Email found in Alexander's inbox</strong>
+          <span>Gmail detects an email from the VA sent today → Asana task marked ✅ Submitted, logged with timestamp</span>
+        </div>
+      </div>
+      <div class="logic-row">
+        <div class="logic-badge badge-red">MISSING</div>
+        <div class="logic-text">
+          <strong>No email found by 5:30 PM</strong>
+          <span>No email detected from VA → Asana flagged 🔴 → Follow-up email auto-sent to VA → Alexander gets flagged in summary</span>
+        </div>
+      </div>
+      <div class="logic-row" style="border-bottom:none;">
+        <div class="logic-badge" style="background:#f1f5f9;color:#475569;">MANUAL</div>
+        <div class="logic-text">
+          <strong>One-click run available</strong>
+          <span>Alexander can trigger the reminder blast or Gmail scan manually at any time from the Scheduled Tasks panel in Cowork</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- EMAIL TEMPLATES -->
+  <div class="email-card">
+    <div class="section-title">Automated Emails — 3 Types</div>
+    <div class="email-preview">
+
+      <div class="email-mock">
+        <div class="email-mock-header em-orange">📧 Reminder (4:30 PM → All 50 VAs)</div>
+        <div class="email-mock-body">
+          <span class="subj">📋 EOD Reminder — Please Submit Your Report by 5:00 PM Today</span>
+          Hi [Name],<br><br>
+          Just a quick reminder — please send your EOD report to me by <strong>5:00 PM PHT today</strong>.<br><br>
+          Make sure to CC me at alexanderd@workspacecooutsourcing.com.<br><br>
+          Thank you! 😊<br>
+          — Alexander
+        </div>
+      </div>
+
+      <div class="email-mock">
+        <div class="email-mock-header em-red">⚠️ Escalation (5:30 PM → Non-submitters only)</div>
+        <div class="email-mock-body">
+          <span class="subj">⚠️ EOD Not Yet Received — Action Required</span>
+          Hi [Name],<br><br>
+          I noticed I haven't received your EOD report for today.<br><br>
+          Please send it as soon as possible — even a brief summary is fine.<br><br>
+          If you already sent it, please resend or let me know.<br><br>
+          — Alexander
+        </div>
+      </div>
+
+      <div class="email-mock">
+        <div class="email-mock-header em-blue">📊 Daily Summary (5:30 PM → Alexander only)</div>
+        <div class="email-mock-body">
+          <span class="subj">📊 EOD Compliance Summary — [Date]</span>
+          ✅ <strong>Submitted (42):</strong><br>
+          Angel C., Angelica J., Arnold T. ...<br><br>
+          🔴 <strong>Missing (8):</strong><br>
+          [VA Name] — [email]<br><br>
+          📊 <strong>Rate: 84%</strong> (42 of 50 VAs)<br><br>
+          Follow-ups sent automatically ✅
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <strong>VA EOD Tracker</strong> &nbsp;·&nbsp; Workspaceco Outsourcing &nbsp;·&nbsp; Prepared for Alexander Dalhog, Development &amp; Experience Manager &nbsp;·&nbsp; March 2026
+  </div>
+
+</div>
+</body>
+</html>
